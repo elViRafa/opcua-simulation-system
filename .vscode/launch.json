@@ -1,0 +1,59 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "▶️ Run All Simulation Environment (run_all.py)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/opcua_simulation/run_all.py",
+            "cwd": "${workspaceFolder}/opcua_simulation",
+            "console": "integratedTerminal",
+            "subProcess": true,
+            "justMyCode": true
+        },
+        {
+            "name": "⚡ Debug OPC UA Server",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/opcua_simulation/server/opcua_server.py",
+            "cwd": "${workspaceFolder}/opcua_simulation/server",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "🌐 Debug SCADA Backend (FastAPI)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "app:app",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "8000"
+            ],
+            "cwd": "${workspaceFolder}/opcua_simulation/scada_backend",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "🔌 Attach to Remote Debugger (Port 5678)",
+            "type": "debugpy",
+            "request": "attach",
+            "connect": {
+                "host": "localhost",
+                "port": 5678
+            },
+            "justMyCode": true
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🚀 Debug All (OPC UA Server + SCADA Gateway)",
+            "configurations": [
+                "⚡ Debug OPC UA Server",
+                "🌐 Debug SCADA Backend (FastAPI)"
+            ]
+        }
+    ]
+}

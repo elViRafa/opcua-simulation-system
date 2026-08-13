@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPC UA Industrial Engine SCADA Simulator</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="scada-container">
+        <!-- TOP NAVIGATION & STATUS BAR -->
+        <header class="scada-header">
+            <div class="brand">
+                <div class="logo-icon">⚡</div>
+                <div>
+                    <h1>OPC UA Industrial Engine SCADA</h1>
+                    <p class="subtitle">OPC UA Client/Server Protocol & Industrial Process Simulator</p>
+                </div>
+            </div>
+
+            <div class="connection-status">
+                <div class="endpoint-pill">
+                    <span class="pill-label">OPC UA Server:</span>
+                    <code id="endpoint-url">opc.tcp://127.0.0.1:4840/freeopcua/server/</code>
+                </div>
+                <div id="status-badge" class="status-badge status-offline">
+                    <span class="dot"></span>
+                    <span id="status-text">Disconnected</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN DASHBOARD LAYOUT -->
+        <main class="scada-grid">
+            <!-- LEFT COLUMN: GAUGES & METRICS -->
+            <section class="grid-section section-telemetry">
+                <div class="section-header">
+                    <h2>Live Instrumentation</h2>
+                    <span class="refresh-rate">OPC UA Monitored Items (200ms)</span>
+                </div>
+
+                <div class="gauges-wrapper">
+                    <!-- RPM GAUGE -->
+                    <div class="gauge-card">
+                        <div class="gauge-title">Engine Speed</div>
+                        <div class="svg-gauge-container">
+                            <svg viewBox="0 0 200 120" class="gauge-svg">
+                                <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1f293d" stroke-width="14" stroke-linecap="round"/>
+                                <path id="rpm-gauge-arc" class="gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#3b82f6" stroke-width="14" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round"/>
+                            </svg>
+                            <div class="gauge-value-display">
+                                <span id="val-speed" class="gauge-num">0</span>
+                                <span class="gauge-unit">RPM</span>
+                            </div>
+                        </div>
+                        <div class="gauge-target">Target: <span id="val-target-speed">0</span> RPM</div>
+                    </div>
+
+                    <!-- TEMP GAUGE -->
+                    <div class="gauge-card">
+                        <div class="gauge-title">Coolant Temperature</div>
+                        <div class="svg-gauge-container">
+                            <svg viewBox="0 0 200 120" class="gauge-svg">
+                                <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1f293d" stroke-width="14" stroke-linecap="round"/>
+                                <path id="temp-gauge-arc" class="gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round"/>
+                            </svg>
+                            <div class="gauge-value-display">
+                                <span id="val-temp" class="gauge-num">25.0</span>
+                                <span class="gauge-unit">°C</span>
+                            </div>
+                        </div>
+                        <div class="gauge-target">Limit: 105.0 °C</div>
+                    </div>
+
+                    <!-- OIL PRESSURE GAUGE -->
+                    <div class="gauge-card">
+                        <div class="gauge-title">Oil Pressure</div>
+                        <div class="svg-gauge-container">
+                            <svg viewBox="0 0 200 120" class="gauge-svg">
+                                <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1f293d" stroke-width="14" stroke-linecap="round"/>
+                                <path id="press-gauge-arc" class="gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#06b6d4" stroke-width="14" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round"/>
+                            </svg>
+                            <div class="gauge-value-display">
+                                <span id="val-press" class="gauge-num">0.00</span>
+                                <span class="gauge-unit">bar</span>
+                            </div>
+                        </div>
+                        <div class="gauge-target">Min: 1.20 bar</div>
+                    </div>
+                </div>
+
+                <!-- AUXILIARY METRICS PANEL -->
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <span class="m-label">Vibration RMS</span>
+                        <div class="m-value"><span id="val-vib">0.00</span> <small>mm/s</small></div>
+                    </div>
+                    <div class="metric-card">
+                        <span class="m-label">State</span>
+                        <div class="m-value"><span id="val-state" class="badge-state state-stopped">STOPPED</span></div>
+                    </div>
+                    <div class="metric-card">
+                        <span class="m-label">Total Hours</span>
+                        <div class="m-value"><span id="val-hours">0.000</span> <small>hrs</small></div>
+                    </div>
+                    <div class="metric-card">
+                        <span class="m-label">Trip Secs</span>
+                        <div class="m-value"><span id="val-trip">0.0</span> <small>s</small></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: CONTROLS & ALARMS -->
+            <section class="grid-section section-controls">
+                <div class="section-header">
+                    <h2>Engine Control Unit (ECU)</h2>
+                    <span class="tag-opcua">OPC UA Methods (RPC)</span>
+                </div>
+
+                <!-- FAULT BANNER -->
+                <div id="alarm-banner" class="alarm-banner ok">
+                    <div class="alarm-icon">🛡️</div>
+                    <div class="alarm-details">
+                        <div class="alarm-title" id="alarm-title">NORMAL OPERATION</div>
+                        <div class="alarm-msg" id="alarm-msg">No active trips or warning conditions.</div>
+                    </div>
+                </div>
+
+                <!-- CONTROL BUTTONS -->
+                <div class="control-actions">
+                    <button id="btn-start" class="btn btn-success">
+                        <span class="btn-icon">▶</span> START ENGINE
+                    </button>
+                    <button id="btn-stop" class="btn btn-danger">
+                        <span class="btn-icon">⏹</span> STOP ENGINE
+                    </button>
+                    <button id="btn-reset" class="btn btn-warning">
+                        <span class="btn-icon">🔄</span> RESET FAULT
+                    </button>
+                </div>
+
+                <!-- SPEED SETPOINT SLIDER -->
+                <div class="slider-box">
+                    <div class="slider-header">
+                        <label for="speed-slider">Speed Setpoint (RPM):</label>
+                        <span id="slider-val-display" class="slider-num">1800 RPM</span>
+                    </div>
+                    <input type="range" id="speed-slider" min="0" max="3600" step="50" value="1800">
+                    <div class="slider-buttons">
+                        <button class="btn-preset" data-speed="900">900 RPM (Idle)</button>
+                        <button class="btn-preset" data-speed="1800">1800 RPM (Nominal)</button>
+                        <button class="btn-preset" data-speed="3000">3000 RPM (Max)</button>
+                        <button id="btn-write-node" class="btn-write-direct" title="Demonstrates direct OPC UA Variable Write vs Method call">
+                            ⚡ Direct Node Write
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SIMULATOR FAULT INJECTION (For Testing SCADA Trips) -->
+                <div class="fault-injector-box">
+                    <label>Simulate Fault Condition:</label>
+                    <div class="fault-inline">
+                        <select id="fault-select">
+                            <option value="1">High Temperature Overheat (>105°C)</option>
+                            <option value="2">Low Oil Pressure Drop (&lt;1.2 bar)</option>
+                            <option value="3">Excessive Shaft Vibration (&gt;12 mm/s)</option>
+                            <option value="4">Emergency Stop Trip</option>
+                        </select>
+                        <button id="btn-inject-fault" class="btn btn-outline-danger">TRIP ENGINE</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FULL WIDTH: REALTIME TREND CHART -->
+            <section class="grid-section section-chart">
+                <div class="section-header">
+                    <h2>Real-Time Oscilloscope / Telemetry Trend</h2>
+                    <div class="chart-legend">
+                        <span class="legend-item leg-speed">■ Speed (RPM / 36)</span>
+                        <span class="legend-item leg-temp">■ Temp (°C)</span>
+                        <span class="legend-item leg-press">■ Pressure (bar x 20)</span>
+                        <span class="legend-item leg-vib">■ Vibration (mm/s x 5)</span>
+                    </div>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="telemetry-chart" width="1000" height="200"></canvas>
+                </div>
+            </section>
+
+            <!-- OPC UA ADDRESS SPACE TREE INSPECTOR -->
+            <section class="grid-section section-opcua-tree">
+                <div class="section-header">
+                    <h2>OPC UA Address Space Browser</h2>
+                    <button id="btn-fetch-tree" class="btn btn-outline">
+                        🔍 Read Node Tree
+                    </button>
+                </div>
+                <p class="tree-desc">Explore the OPC UA Node hierarchy (`Objects/IndustrialEngine/`), inspect NodeIds, DataTypes, and Access Levels.</p>
+                <div id="tree-container" class="tree-view-box">
+                    <div class="tree-placeholder">Click "Read Node Tree" to inspect OPC UA Server address space structure.</div>
+                </div>
+            </section>
+
+            <!-- ALARM & EVENT LOG -->
+            <section class="grid-section section-log">
+                <div class="section-header">
+                    <h2>Alarm & System Event Log</h2>
+                    <button id="btn-clear-log" class="btn-text">Clear Log</button>
+                </div>
+                <div class="log-table-wrapper">
+                    <table class="log-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Severity</th>
+                                <th>Source</th>
+                                <th>Event Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-tbody">
+                            <tr class="log-row log-info">
+                                <td>--:--:--</td>
+                                <td><span class="log-tag tag-info">INFO</span></td>
+                                <td>SCADA UI</td>
+                                <td>System UI initialized. Connecting to WebSocket gateway...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
